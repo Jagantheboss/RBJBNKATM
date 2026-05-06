@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RBJ Bank ATM System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="atm-machine">
+        <div class="logo-container">
+            <img src="Logo RBJ.png" alt="RBJ Bank Logo">
+            <span>RBJ Bank</span>
+        </div>
+
+        <div class="screen-container">
+            <!-- Loading Screen -->
+            <div id="loading-screen" class="screen active">
+                <div class="loader"></div>
+                <h2>Initializing System...</h2>
+                <p>Please wait</p>
+            </div>
+
+            <!-- Welcome / Insert Card Screen -->
+            <div id="welcome-screen" class="screen hidden">
+                <h1>WELCOME TO RBJ BANK</h1>
+                <div class="card-slot-animation">
+                    <div class="card"></div>
+                </div>
+                <h2>Please Insert Your Card</h2>
+                <button class="action-btn glow-btn" onclick="atm.insertCard()">INSERT CARD</button>
+                <div class="register-prompt mt-2">
+                    <p>New User? <span class="link" onclick="atm.showScreen('register-screen')">Create Account</span> |
+                        <span class="link" style="color: var(--text-danger);" onclick="atm.showDeleteScreen()">Delete
+                            Account</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Register Screen -->
+            <div id="register-screen" class="screen hidden scrollable">
+                <h2>Create Account</h2>
+                <p>Setup a new bank account</p>
+                <div class="form-container">
+                    <div class="input-group">
+                        <label>First Name:</label>
+                        <input type="text" id="reg-fname" placeholder="First Name">
+                    </div>
+                    <div class="input-group">
+                        <label>Last Name:</label>
+                        <input type="text" id="reg-lname" placeholder="Last Name">
+                    </div>
+                    <div class="input-group">
+                        <label>Mobile Number:</label>
+                        <input type="text" id="reg-mobile" placeholder="10 Digits" maxlength="10">
+                    </div>
+                    <div class="input-group">
+                        <label>4-Digit PIN:</label>
+                        <input type="password" id="reg-pin" maxlength="4" placeholder="****">
+                    </div>
+                    <div class="input-group">
+                        <label>Account Type: *</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="account-type" value="Savings" checked>
+                                <span>Savings</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="account-type" value="Current">
+                                <span>Current</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Initial Deposit (₹):</label>
+                        <input type="number" id="reg-deposit" placeholder="0">
+                    </div>
+                </div>
+                <p id="reg-msg" class="msg"></p>
+                <div class="flex-actions">
+                    <button class="action-btn danger-btn" onclick="atm.showScreen('welcome-screen')">CANCEL</button>
+                    <button class="action-btn glow-btn" onclick="atm.registerAccount()">REGISTER</button>
+                </div>
+            </div>
+
+            <!-- Registration Success Screen -->
+            <div id="reg-success-screen" class="screen hidden">
+                <h2>ACCOUNT CREATED</h2>
+                <div class="account-info-box"
+                    style="background: rgba(0,255,204,0.1); padding: 20px; border: 1px solid var(--neon-cyan); border-radius: 8px; margin: 20px 0;">
+                    <p>Your Account Number is:</p>
+                    <h1 id="new-account-no" style="font-size: 32px; letter-spacing: 2px;"></h1>
+                </div>
+                <p>Please keep this number safe.</p>
+                <div class="receipt-actions">
+                    <button class="action-btn" onclick="atm.printRegReceipt()">🖨️ PRINT RECEIPT</button>
+                    <button class="action-btn" onclick="atm.showRegReceiptModal()">👁️ VIEW RECEIPT</button>
+                </div>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.showScreen('welcome-screen')">CONTINUE TO
+                        LOGIN</button>
+                </div>
+            </div>
+
+            <!-- Delete Account Screen -->
+            <div id="delete-screen" class="screen hidden">
+                <h2 style="color: var(--text-danger);">DELETE ACCOUNT</h2>
+                <p>Enter Account Number to Delete:</p>
+                <div class="input-group">
+                    <label>Account Number:</label>
+                    <input type="text" id="delete-acc-no" placeholder="Enter Account No">
+                </div>
+                <p id="delete-msg" class="msg"></p>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn danger-btn" onclick="atm.processDeleteAccount()">DELETE</button>
+                    <button class="action-btn glow-btn" onclick="atm.showScreen('welcome-screen')">CANCEL</button>
+                </div>
+            </div>
+
+            <!-- Account Number Screen -->
+            <div id="login-acc-screen" class="screen hidden">
+                <h2>Authentication</h2>
+                <p>Card Accepted.</p>
+                <div class="input-group">
+                    <label>Account Number:</label>
+                    <input type="text" id="login-acc" placeholder="Enter Account No" inputmode="none"
+                        onpaste="return false;" oncopy="return false;" autocomplete="off">
+                </div>
+                <p id="login-acc-msg" class="msg"></p>
+            </div>
+
+            <!-- PIN Screen -->
+            <div id="login-pin-screen" class="screen hidden">
+                <h2>Authentication</h2>
+                <p>Account Type Verified.</p>
+                <div class="input-group">
+                    <label>Enter 4-Digit PIN:</label>
+                    <input type="password" id="login-pin" maxlength="4" placeholder="****" inputmode="none"
+                        onpaste="return false;" oncopy="return false;" autocomplete="off">
+                </div>
+                <p id="login-pin-msg" class="msg"></p>
+                <p class="small-text">Attempts remaining: <span id="attempts">3</span></p>
+                <div id="forgot-pin-container" class="mt-2 hidden">
+                    <span class="link" onclick="atm.showPinRecoveryScreen()">Forgot / Reset PIN?</span>
+                </div>
+            </div>
+
+            <!-- Account Type Selection Screen -->
+            <div id="account-type-screen" class="screen hidden">
+                <h2>Account Verification</h2>
+                <p>Welcome, <span id="user-name-display" style="font-weight: bold; color: #fff;"></span></p>
+                <div class="account-info-box"
+                    style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 8px; margin: 20px 0;">
+                    <h3>Account Type:</h3>
+                    <h1 id="display-account-type" style="color: #4ade80; margin-top: 10px;"></h1>
+                </div>
+                <p id="account-type-msg" class="msg"></p>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.confirmAccountType()">PROCEED</button>
+                    <button class="action-btn danger-btn" onclick="atm.logout()">CANCEL</button>
+                </div>
+            </div>
+
+            <!-- PIN Recovery Screen -->
+            <div id="pin-recovery-screen" class="screen hidden">
+                <h2>Reset PIN</h2>
+                <p>Verify your details to reset PIN</p>
+                <div class="input-group">
+                    <label>Account Number:</label>
+                    <input type="text" id="recovery-acc" placeholder="Account No">
+                </div>
+                <div class="input-group">
+                    <label>Mobile Number:</label>
+                    <input type="text" id="recovery-mobile" placeholder="10 Digit Mobile No" maxlength="10">
+                </div>
+                <p id="recovery-msg" class="msg"></p>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.verifyRecoveryDetails()">VERIFY</button>
+                    <button class="action-btn danger-btn" onclick="atm.logout()">CANCEL</button>
+                </div>
+            </div>
+
+            <!-- Set New PIN Screen (after recovery) -->
+            <div id="set-new-pin-screen" class="screen hidden">
+                <h2>Set New PIN</h2>
+                <div class="input-group">
+                    <label>Enter New 4-Digit PIN:</label>
+                    <input type="password" id="new-recovery-pin" maxlength="4" placeholder="****">
+                </div>
+                <p id="new-pin-msg" class="msg"></p>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.resetPin()">CONFIRM</button>
+                </div>
+            </div>
+
+            <!-- Processing Screen -->
+            <div id="processing-screen" class="screen hidden">
+                <div class="processing-content">
+                    <div class="loader"></div>
+                    <h2 id="processing-title">PROCESSING...</h2>
+                    <p id="processing-message">Please wait while we process your transaction</p>
+                </div>
+            </div>
+
+            <!-- Main Menu Screen -->
+            <div id="main-menu" class="screen hidden">
+                <h2 id="welcome-message">Welcome, <span id="user-name-main" style="color: #fff;"></span></h2>
+                <p id="account-info" style="border:none; background:transparent;">Account: <span
+                        id="account-type-display"></span> | Balance: ₹<span id="balance-display"></span></p>
+                <p style="margin-bottom: 30px;">Please Select Transaction</p>
+                <div class="menu-grid sbi-layout">
+                    <div class="menu-col left">
+                        <button class="menu-btn" onclick="atm.prepareAction('withdraw')"><span class="arrow">&lt;</span>
+                            CASH WITHDRAWAL</button>
+                        <button class="menu-btn" onclick="atm.prepareAction('history')"><span class="arrow">&lt;</span>
+                            MINI STATEMENT</button>
+                        <button class="menu-btn danger-btn" onclick="atm.logout()"><span class="arrow">&lt;</span>
+                            CANCEL</button>
+                    </div>
+                    <div class="menu-col right">
+                        <button class="menu-btn" onclick="atm.prepareAction('deposit')">CASH DEPOSIT <span
+                                class="arrow">&gt;</span></button>
+                        <button class="menu-btn" onclick="atm.prepareAction('balance')">BALANCE INQUIRY <span
+                                class="arrow">&gt;</span></button>
+                        <button class="menu-btn" onclick="atm.prepareAction('pin')">CHANGE PIN <span
+                                class="arrow">&gt;</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Input Screen (Amount/PIN Input) -->
+            <div id="action-screen" class="screen hidden">
+                <h2 id="action-title">ACTION</h2>
+                <div class="input-group">
+                    <label id="action-label">Enter Details:</label>
+                    <input type="password" id="action-input" inputmode="none" onpaste="return false;"
+                        oncopy="return false;" autocomplete="off">
+                </div>
+                <p id="action-msg" class="msg"></p>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.cmdKey('ENTER')">CONFIRM</button>
+                    <button class="action-btn danger-btn" onclick="atm.cancelAction()">CANCEL</button>
+                </div>
+            </div>
+
+            <!-- Transaction History Screen -->
+            <div id="history-screen" class="screen hidden">
+                <h2>MINI STATEMENT</h2>
+                <div class="history-list" id="history-list">
+                    <!-- History items injected here -->
+                </div>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.downloadReceipt()">DOWNLOAD PDF</button>
+                    <button class="action-btn danger-btn" onclick="atm.showScreen('main-menu')">BACK</button>
+                </div>
+            </div>
+
+            <!-- Result/Receipt Screen -->
+            <div id="result-screen" class="screen hidden">
+                <h2 id="result-title">TRANSACTION SUCCESSFUL</h2>
+                <div class="receipt" id="receipt-details">
+                    <!-- Receipt contents injected here -->
+                </div>
+                <div class="receipt-actions">
+                    <button class="action-btn" onclick="atm.printReceipt()">🖨️ PRINT RECEIPT</button>
+                    <button class="action-btn" onclick="atm.showReceiptModal()">👁️ VIEW RECEIPT</button>
+                </div>
+                <p>Do you need another transaction?</p>
+                <div class="flex-actions mt-2">
+                    <button class="action-btn glow-btn" onclick="atm.showScreen('main-menu')">YES</button>
+                    <button class="action-btn danger-btn" onclick="atm.logout()">NO (EXIT)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Physical ATM Hardware Elements -->
+        <div class="atm-lower">
+            <!-- Hardware Keypad -->
+            <div class="keypad">
+                <button class="key" id="key-1" onclick="atm.pressKey('1')">1</button>
+                <button class="key" id="key-2" onclick="atm.pressKey('2')">2</button>
+                <button class="key" id="key-3" onclick="atm.pressKey('3')">3</button>
+                <button class="key cmd-key cancel-key" id="key-cancel" onclick="atm.cmdKey('CANCEL')">CANCEL</button>
+
+                <button class="key" id="key-4" onclick="atm.pressKey('4')">4</button>
+                <button class="key" id="key-5" onclick="atm.pressKey('5')">5</button>
+                <button class="key" id="key-6" onclick="atm.pressKey('6')">6</button>
+                <button class="key cmd-key clear-key" id="key-clear" onclick="atm.cmdKey('CLEAR')">CLEAR</button>
+
+                <button class="key" id="key-7" onclick="atm.pressKey('7')">7</button>
+                <button class="key" id="key-8" onclick="atm.pressKey('8')">8</button>
+                <button class="key" id="key-9" onclick="atm.pressKey('9')">9</button>
+                <button class="key cmd-key enter-key" id="key-enter" onclick="atm.cmdKey('ENTER')">ENTER</button>
+
+                <button class="key empty"></button>
+                <button class="key" id="key-0" onclick="atm.pressKey('0')">0</button>
+                <button class="key empty"></button>
+                <button class="key empty"></button>
+            </div>
+
+            <div class="hardware-slots">
+                <div class="card-reader">
+                    <div class="slot-light" id="card-light"></div>
+                    <div class="slot-hole">CARD</div>
+                </div>
+                <div class="cash-dispenser">
+                    <div class="slot-light" id="cash-light"></div>
+                    <div class="slot-hole">CASH</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receipt-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>RBJ BANK - RECEIPT</h2>
+                <span class="modal-close" onclick="atm.closeReceiptModal()">&times;</span>
+            </div>
+            <div class="receipt-print" id="receipt-print-content">
+                <!-- Receipt content for printing -->
+            </div>
+            <div class="modal-actions">
+                <button class="action-btn" onclick="atm.printReceipt()">🖨️ PRINT</button>
+                <button class="action-btn danger-btn" onclick="atm.closeReceiptModal()">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Effects -->
+    <audio id="beep-sound"
+        src="https://assets.mixkit.co/sfx/preview/mixkit-atm-cash-machine-key-press-2841.mp3"></audio>
+    <audio id="cash-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-cash-register-purchase-87.mp3"></audio>
+    <audio id="error-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-software-interface-error-2576.mp3"></audio>
+    <audio id="success-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-positive-notification-951.mp3"></audio>
+    <audio id="card-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-card-shuffling-2603.mp3"></audio>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
